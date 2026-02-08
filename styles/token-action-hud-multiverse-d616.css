@@ -1,0 +1,31 @@
+/* Token Action HUD Multiverse D616 - system module overrides */
+
+/*
+ * ABILITIES: show ALL 6 ability buttons without horizontal scrolling.
+ * We keep a fixed left-to-right order via a hidden numeric sort key in the action name.
+ *
+ * The system module adds the class below to the correct actions container at runtime.
+ */
+#token-action-hud-app .tah-actions.tah-m616-abilities-row {
+  display: flex;
+  flex-wrap: wrap !important;
+  gap: 4px;
+  overflow-x: hidden;
+  overflow-y: visible;
+  scrollbar-width: thin;
+  width: 100%;
+}
+
+/* 2 columns (3 rows) ensures everything is visible even with the docked-left HUD width */
+#token-action-hud-app .tah-actions.tah-m616-abilities-row .tah-action {
+  flex: 1 1 calc(50% - 4px) !important;
+  min-width: 0;
+}
+
+#token-action-hud-app .tah-actions.tah-m616-abilities-row .tah-button-box.tah-action-button {
+  width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
