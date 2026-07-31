@@ -1,46 +1,73 @@
 /*
  * Token Action HUD (system module)
  * Multiverse-D616
+ * Compatible with Foundry VTT v14 and Token Action HUD Core 2.1.x
  */
 
 const MODULE_ID = "token-action-hud-multiverse-d616";
 const SYSTEM_ID = "multiverse-d616";
 
-// Token Action HUD Core v2.0.x enforces exact PATCH match when you provide it.
-// Provide only MAJOR.MINOR to allow any patch within 2.0.*
-const REQUIRED_CORE_VERSION = "2.0";
+// Token Action HUD Core 2.1.x is the v14-compatible branch.
+// TAH Core 2.1 supports a major-only value ("2"), but we pin to 2.1 so
+// worlds do not silently load this integration against the older 2.0 branch.
+const REQUIRED_CORE_VERSION = "2.1";
+
+function isMultiverseD616() {
+  return game.system?.id === SYSTEM_ID;
+}
+
+function asHtmlRoot(html) {
+  if (html instanceof HTMLElement) return html;
+  if (html?.[0] instanceof HTMLElement) return html[0];
+  if (html?.element instanceof HTMLElement) return html.element;
+  if (html?.querySelectorAll) return html;
+  return document.getElementById("token-action-hud-app");
+}
+
+function getHudActor(app, hudManager) {
+  return (
+    hudManager?.actionHandler?.actor ??
+    app?.hudManager?.actionHandler?.actor ??
+    game.tokenActionHud?.hudManager?.actionHandler?.actor ??
+    canvas.tokens?.controlled?.[0]?.actor ??
+    null
+  );
+}
+
+function getActorItems(actor) {
+  if (!actor?.items) return [];
+  if (typeof actor.items.filter === "function") return actor.items.filter(() => true);
+  return Array.from(actor.items);
+}
+
+function upFirst(value) {
+  const s = String(value ?? "");
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+}
 
 /**
- * Patch Token Action HUD DOM after render to enable Multiverse-D616 hover tooltips
- * (MMHT) on Power actions, matching the actor sheet behavior.
- *
- * We rely on the system script (multiverse-d616/scripts/hover-tooltips.js) which
- * listens for elements containing data-mmht-* attributes.
+ * Patch Token Action HUD DOM after render/update to enable Multiverse-D616 hover
+ * tooltips (MMHT) on Power actions, matching the actor sheet behavior.
  */
-Hooks.on("renderTokenActionHud", (app, html) => {
+function patchTokenActionHud(rootLike, app = null, hudManager = null) {
   try {
-    if (game.system.id !== SYSTEM_ID) return;
+    if (!isMultiverseD616()) return;
 
-    // Prefer the HUD's current actor, fall back to the provided app.
-    const actor =
-      game.tokenActionHud?.hudManager?.actionHandler?.actor ??
-      app?.hudManager?.actionHandler?.actor;
+    const actor = getHudActor(app, hudManager);
     if (!actor) return;
 
-    const root = html instanceof HTMLElement ? html : html?.[0] ?? html;
+    const root = asHtmlRoot(rootLike);
     if (!root?.querySelectorAll) return;
 
-    // Tag the ABILITIES actions container so CSS can force a single horizontal row.
+    // Tag the ABILITIES actions container so CSS can force a compact layout.
     for (const actionsEl of root.querySelectorAll(".tah-actions")) {
       if (actionsEl.querySelector('button.tah-action-button[data-action-id^="ability-"]')) {
         actionsEl.classList.add("tah-m616-abilities-row");
       }
     }
 
-    // Only patch Power actions (for MMHT tooltips).
+    // Only patch Power actions for MMHT tooltips.
     const buttons = root.querySelectorAll('button.tah-action-button[data-action-id^="power-"]');
-
-    const upFirst = (s) => (!s ? "" : s.charAt(0).toUpperCase() + s.slice(1));
 
     for (const btn of buttons) {
       const actionId = btn.dataset?.actionId ?? "";
@@ -55,11 +82,8 @@ Hooks.on("renderTokenActionHud", (app, html) => {
       btn.removeAttribute("data-tooltip-class");
       btn.removeAttribute("data-tooltip-direction");
 
-      // Apply MMHT dataset attributes (same logic as the system's renderActorSheet patch).
       const sys = item.system ?? {};
-      const type = upFirst(item.type || "Item");
-
-      btn.dataset.mmhtType = type;
+      btn.dataset.mmhtType = upFirst(item.type || "Item");
       btn.dataset.mmhtTitle = item.name ?? "";
 
       const cost = sys?.cost?.value ?? sys?.cost ?? "";
@@ -76,13 +100,21 @@ Hooks.on("renderTokenActionHud", (app, html) => {
       if (trigger) btn.dataset.mmhtTrigger = String(trigger);
       if (duration) btn.dataset.mmhtDuration = String(duration);
       if (desc) btn.dataset.mmhtDesc = String(desc);
-      if (effect)
-        btn.dataset.mmhtEffect =
-          typeof effect === "string" ? effect : JSON.stringify(effect);
+      if (effect) btn.dataset.mmhtEffect = typeof effect === "string" ? effect : JSON.stringify(effect);
     }
-  } catch (e) {
-    console.warn(`[${MODULE_ID}] renderTokenActionHud patch failed`, e);
+  } catch (error) {
+    console.warn(`[${MODULE_ID}] Token Action HUD patch failed`, error);
   }
+}
+
+// Legacy/Application render hook retained for Core 2.x compatibility.
+Hooks.on("renderTokenActionHud", (app, html) => patchTokenActionHud(html, app));
+
+// Core-level hook retained as a safety net after HUD updates/customization changes.
+Hooks.on("tokenActionHudCoreHudUpdated", (...args) => {
+  const root = document.getElementById("token-action-hud-app");
+  const hudManager = args.find((arg) => arg?.actionHandler?.actor || arg?.hudManager?.actionHandler?.actor) ?? null;
+  patchTokenActionHud(root, null, hudManager?.hudManager ?? hudManager);
 });
 
 /**
@@ -90,7 +122,7 @@ Hooks.on("renderTokenActionHud", (app, html) => {
  */
 Hooks.once("tokenActionHudCoreApiReady", (coreModule) => {
   try {
-    if (game.system.id !== SYSTEM_ID) return;
+    if (!isMultiverseD616()) return;
     if (!coreModule?.api) return;
 
     const CoreSystemManager = coreModule.api.SystemManager;
@@ -135,8 +167,7 @@ Hooks.once("tokenActionHudCoreApiReady", (coreModule) => {
                 useRawHtmlName: true,
                 order,
                 systemSelected: true,
-                onClick: () =>
-                  this.#rollFromSheetDataset(actor, { formula, label: displayName }, null),
+                onClick: () => this.#rollFromSheetDataset(actor, { formula, label: displayName }, null),
               })
             );
           }
@@ -148,48 +179,31 @@ Hooks.once("tokenActionHudCoreApiReady", (coreModule) => {
         // POWERS
         // -------------------------
         if (ids.includes("powers") || ids.includes("powers-list")) {
-          const powerItems = actor.items
-            ?.filter((i) => i.type === "power")
-            ?.sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "")) ?? [];
+          const powerItems = getActorItems(actor)
+            .filter((item) => item?.type === "power")
+            .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
 
           const actions = [];
           for (const item of powerItems) {
+            const itemId = item.id ?? item._id;
+            if (!itemId) continue;
+
             const name = item.name ?? "(Power)";
             const img = item.img;
 
-            if (item.system?.ability) {
-              const formula = `{1d6,1dm,1d6}+@abilities.${item.system.ability}.value`;
-              const label = item.system.ability;
-              const damagetype = item.system.damageType;
-
-              actions.push(
-                this.createAction({
-                  id: `power-${item.id}`,
-                  name,
-                  listName: name,
-                  img,
-                  systemSelected: true,
-                  onClick: () =>
-                    this.#rollFromSheetDataset(
-                      actor,
-                      { formula, label, damagetype },
-                      item.id
-                    ),
-                })
-              );
-            } else {
-              // Fallback to item.roll() like the sheet does when there's no formula.
-              actions.push(
-                this.createAction({
-                  id: `power-${item.id}`,
-                  name,
-                  listName: name,
-                  img,
-                  systemSelected: true,
-                  onClick: () => this.#rollFromSheetDataset(actor, { rollType: "item" }, item.id),
-                })
-              );
-            }
+            // Always use the system Item workflow. Building a Roll directly here
+            // skipped Focus costs, Concentration, saved targets, damage context,
+            // hooks, and the system's assisted Turn Tracker.
+            actions.push(
+              this.createAction({
+                id: `power-${itemId}`,
+                name,
+                listName: name,
+                img,
+                systemSelected: true,
+                onClick: () => item.roll(),
+              })
+            );
           }
 
           this.addActions(actions, { id: "powers-list", type: "system" });
@@ -197,9 +211,7 @@ Hooks.once("tokenActionHudCoreApiReady", (coreModule) => {
       }
 
       /**
-       * Reproduce the SAME roll flow used by the Multiverse-D616 actor sheets.
-       * Based on ActorCharacterSheet._onRoll (v0.1.50).
-       *
+       * Reproduce the same roll flow used by the Multiverse-D616 actor sheets.
        * @param {Actor} actor
        * @param {object} dataset
        * @param {string|null} itemId
@@ -207,21 +219,18 @@ Hooks.once("tokenActionHudCoreApiReady", (coreModule) => {
       #rollFromSheetDataset(actor, dataset, itemId) {
         if (!actor || !dataset) return;
 
-        const item = itemId ? actor.items?.get(itemId) : null;
+        const item = itemId ? actor.items?.get?.(itemId) : null;
 
         // Same behavior as the sheet: if rollType=item, call item.roll().
-        if (dataset.rollType && dataset.rollType === "item") {
-          if (item?.roll) item.roll();
+        if (dataset.rollType === "item") {
+          item?.roll?.();
           return;
         }
 
         if (!dataset.formula) return;
 
-        // Resolve ability label the same way the sheet does.
-        const ability =
-          CONFIG.MULTIVERSE_D616?.damageAbility?.[dataset.label] ?? dataset.label;
+        const ability = CONFIG.MULTIVERSE_D616?.damageAbility?.[dataset.label] ?? dataset.label;
 
-        // Sheet flavor label (with a small improvement when there's no item).
         let label = `ability: ${ability}`;
         if (item) label += `<br/>${item.type}: ${item.name}`;
 
@@ -230,27 +239,28 @@ Hooks.once("tokenActionHudCoreApiReady", (coreModule) => {
         if (dataset.damagetype) label = `${label}<br/>damagetype: ${dataset.damagetype}`;
 
         const speaker = ChatMessage.getSpeaker({ actor });
-        const rollMode = game.settings.get("core", "rollMode");
+        const messageMode = game.settings.get("core", "messageMode");
 
-        // Sheet posts the power description/effect before the roll.
+        // The sheet posts the power description/effect before the roll.
         if (item?.system?.description) {
           const content = `<div>${item.system.description}</div><div>${item.system.effect ? item.system.effect : ""}</div>`;
-          ChatMessage.create({
+          const chatData = {
+            author: game.user?.id,
             speaker,
-            rollMode,
             flavor: label,
             content,
-          });
+          };
+          ChatMessage.create(
+            ChatMessage.applyMode?.(chatData, messageMode) ?? chatData
+          );
         }
 
-        const roll = new CONFIG.Dice.MarvelMultiverseRoll(
-          dataset.formula,
-          actor.getRollData()
-        );
+        const RollClass = CONFIG.Dice?.MarvelMultiverseRoll ?? Roll;
+        const roll = new RollClass(dataset.formula, actor.getRollData());
 
         roll.toMessage(
-          { speaker, flavor: label, rollMode, title },
-          { rollMode, itemId }
+          { author: game.user?.id, speaker, flavor: label, title },
+          { messageMode, itemId }
         );
       }
     }
@@ -318,7 +328,6 @@ Hooks.once("tokenActionHudCoreApiReady", (coreModule) => {
       }
     }
 
-    // Expose the API on this module for Token Action HUD Core.
     const mod = game.modules.get(MODULE_ID);
     if (!mod) return;
 
@@ -329,7 +338,7 @@ Hooks.once("tokenActionHudCoreApiReady", (coreModule) => {
 
     // Tell Token Action HUD Core that the system module is ready.
     Hooks.callAll("tokenActionHudSystemReady", mod);
-  } catch (err) {
-    console.error(`[${MODULE_ID}] Failed to register system module`, err);
+  } catch (error) {
+    console.error(`[${MODULE_ID}] Failed to register system module`, error);
   }
 });

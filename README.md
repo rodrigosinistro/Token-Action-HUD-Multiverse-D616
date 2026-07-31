@@ -1,30 +1,37 @@
 # Token Action HUD Multiverse D616
 
-Integração do **[Token Action HUD Core](https://foundryvtt.com/packages/token-action-hud-core/)** com o sistema **Multiverse-D616** (Foundry VTT v13).
+Integração do **[Token Action HUD Core](https://foundryvtt.com/packages/token-action-hud-core/)** com o sistema **Multiverse-D616** para **Foundry VTT v14**.
 
 Este módulo adiciona ações rápidas no HUD para:
-- **ABILITIES**: Melee, Agility, Resilience, Vigilance, Ego e Logic (ordem fixa).
-- **POWERS**: lista todos os poderes do personagem, com *tooltip* ao passar o mouse (igual ao da ficha).
+
+- **ABILITIES**: Melee, Agility, Resilience, Vigilance, Ego e Logic em ordem fixa.
+- **POWERS**: lista todos os poderes do personagem, com rolagem direta e tooltip ao passar o mouse, seguindo o mesmo fluxo usado pela ficha do sistema.
 
 ---
 
 ## Requisitos
 
-- **Foundry VTT**: v13
-- **Sistema**: Multiverse-D616
-- **Módulo**: Token Action HUD Core (v2.0.x)
+- **Foundry VTT**: v14
+- **Sistema**: Multiverse-D616 v0.1.57 ou superior
+- **Módulo obrigatório**: Token Action HUD Core v2.1.x
+- **Dependência indireta**: socketlib, exigido pelo Token Action HUD Core
 
 ---
 
-## Instalação (via Manifest)
+## Instalação via Manifest
 
 No Foundry: **Setup → Add-on Modules → Install Module → Manifest URL**
 
 Cole o manifest:
 
-```
+```text
 https://raw.githubusercontent.com/rodrigosinistro/Token-Action-HUD-Multiverse-D616/main/module.json
 ```
+
+Depois ative no mundo:
+
+1. **Token Action HUD Core**
+2. **Token Action HUD Multiverse D616**
 
 > Após instalar/atualizar, se o HUD aparecer sem botões, vá em **Settings → Token Action HUD Core** e use **Reset Layout/Groups**.
 
@@ -32,11 +39,22 @@ https://raw.githubusercontent.com/rodrigosinistro/Token-Action-HUD-Multiverse-D6
 
 ## Como usar
 
-1. Ative **Token Action HUD Core** e **Token Action HUD Multiverse D616** no mundo.
-2. Selecione um token (com ator do sistema Multiverse-D616).
-3. Abra o HUD e use as abas:
-   - **ABILITIES**: clique para rolar a habilidade (mesma rolagem do sheet).
-   - **POWERS**: clique para usar/rolar o poder (mesmo comportamento do sheet). Passe o mouse para ver os detalhes.
+1. Selecione um token com ator do sistema Multiverse-D616.
+2. Abra/use o Token Action HUD.
+3. Use as abas:
+   - **ABILITIES**: rola a habilidade com a mesma fórmula da ficha.
+   - **POWERS**: usa/rola o poder com o mesmo comportamento da ficha.
+4. Passe o mouse sobre os poderes para ver os detalhes do tooltip do sistema.
+
+---
+
+## Notas de compatibilidade v14
+
+- Esta versão usa `requiredCoreModuleVersion: "2.1"`, conforme exigido pelo Token Action HUD Core 2.1.x.
+- O manifesto foi atualizado para Foundry VTT v14.
+- As mensagens de chat criadas pelo módulo usam `author` para compatibilidade com o modelo de dados atual do Foundry.
+- O módulo mantém proteções para variações de renderização do HUD entre Foundry v13/v14 e Token Action HUD Core 2.x.
+- Powers passam pelo `item.roll()` do sistema, preservando Focus, Concentração, alvos, dano e Controle de Turno.
 
 ---
 

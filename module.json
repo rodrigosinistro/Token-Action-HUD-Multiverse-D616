@@ -2,8 +2,8 @@
   "id": "token-action-hud-multiverse-d616",
   "name": "token-action-hud-multiverse-d616",
   "title": "Token Action HUD Multiverse D616",
-  "description": "Integração do Token Action HUD Core com o sistema Multiverse-D616 (Foundry v13).",
-  "version": "0.1.11",
+  "description": "Integração do Token Action HUD Core com o sistema Multiverse-D616 (Foundry VTT v14).",
+  "version": "0.1.14",
   "type": "module",
   "authors": [
     {
@@ -11,8 +11,8 @@
     }
   ],
   "compatibility": {
-    "minimum": "13",
-    "verified": "13"
+    "minimum": "14",
+    "verified": "14"
   },
   "esmodules": [
     "scripts/token-action-hud-multiverse-d616.mjs"
@@ -32,18 +32,21 @@
       {
         "id": "token-action-hud-core",
         "type": "module",
-        "manifest": "https://foundryvtt.com/packages/token-action-hud-core"
+        "manifest": "https://github.com/Larkinabout/fvtt-token-action-hud-core/releases/latest/download/module.json"
       }
     ],
     "systems": [
       {
         "id": "multiverse-d616",
-        "type": "system"
+        "type": "system",
+        "compatibility": {
+          "minimum": "0.1.58"
+        }
       }
     ]
   },
   "url": "https://github.com/rodrigosinistro/Token-Action-HUD-Multiverse-D616",
   "manifest": "https://raw.githubusercontent.com/rodrigosinistro/Token-Action-HUD-Multiverse-D616/main/module.json",
-  "download": "https://github.com/rodrigosinistro/Token-Action-HUD-Multiverse-D616/releases/download/v0.1.11/token-action-hud-multiverse-d616-v0.1.11.zip",
+  "download": "https://github.com/rodrigosinistro/Token-Action-HUD-Multiverse-D616/releases/download/v0.1.14/token-action-hud-multiverse-d616-v0.1.14.zip",
   "bugs": "https://github.com/rodrigosinistro/Token-Action-HUD-Multiverse-D616/issues"
 }
