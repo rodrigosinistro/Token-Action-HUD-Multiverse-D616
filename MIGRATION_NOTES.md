@@ -1,34 +1,30 @@
-# Migration Notes — Token Action HUD Multiverse D616 v0.1.13
+# Migration Notes — Token Action HUD Multiverse D616 v0.1.19
 
 ## Objetivo
 
-Atualizar o módulo **Token Action HUD Multiverse D616** para uso com **Foundry VTT v14**, mantendo a integração com o sistema **Multiverse-D616** e com o **Token Action HUD Core**.
+Simplificar a apresentação da aba **POWERS** para uma única coluna, mantendo todos os nomes completos e todas as células exatamente com a mesma largura.
 
-## Pontos migrados
+## Alterações
 
-- `module.json` atualizado para Foundry VTT v14.
-- `version` incrementada de `0.1.12` para `0.1.13`.
-- `requiredCoreModuleVersion` alterado de `2.0` para `2.1`, requisito do Token Action HUD Core v2.1.x.
-- `ChatMessage.create` atualizado para declarar `author`.
-- Código de render/patch do HUD protegido para variações entre hooks de renderização e atualização do Token Action HUD Core.
-- README e changelog atualizados.
-- Powers passam sempre pelo `item.roll()` do sistema, restaurando custo de
-  Focus, Concentração, alvos, dano, hooks e Controle de Turno.
-- Fluxos remanescentes migrados de `core.rollMode` para `core.messageMode`.
+- A lista de poderes passou a usar **1 coluna**.
+- A coluna usa largura intrínseca `max-content`, determinada automaticamente pelo maior botão de poder.
+- Todas as células se estendem para a mesma largura da coluna.
+- Removidos os cálculos JavaScript de largura que dependiam do momento da renderização.
+- Removidos limites de 200 px, cortes e reticências somente na aba **POWERS**.
+- Os nomes permanecem em uma única linha e aparecem por completo.
+- A ordem continua alfabética, de cima para baixo.
+- Não são usadas barras de rolagem.
+- Poderes com duração `Permanent` ou `Permanente` continuam ocultos.
+- O uso dos poderes continua chamando `item.roll()`.
+- Compatibilidade mantida com Foundry VTT v14 e Token Action HUD Core v2.1.x.
 
-## Requisitos de teste
+## Teste recomendado
 
-Teste em uma cópia do mundo antes de usar em campanha.
-
-Checklist sugerido:
-
-1. Foundry VTT v14 instalado.
-2. Sistema Multiverse-D616 v0.1.57 ou superior instalado.
-3. Token Action HUD Core v2.1.x instalado e ativo.
-4. socketlib instalado e ativo, se o Foundry não o ativar automaticamente via dependência do Core.
-5. Token Action HUD Multiverse D616 v0.1.13 instalado e ativo.
-6. Selecionar token de personagem e confirmar abas **ABILITIES** e **POWERS**.
-7. Rolar uma habilidade.
-8. Rolar um poder com habilidade configurada.
-9. Passar o mouse sobre um poder e confirmar tooltip do Multiverse-D616.
-10. Se o layout antigo persistir sem botões, usar **Settings → Token Action HUD Core → Reset Layout/Groups**.
+1. Selecione personagens com nomes de poderes curtos e longos.
+2. Abra a aba **POWERS** e confirme uma única coluna.
+3. Confirme que todos os nomes aparecem por completo, sem `...`.
+4. Confirme que todos os botões têm exatamente a largura do maior nome da lista.
+5. Alterne várias vezes entre **ABILITIES** e **POWERS**.
+6. Troque o token selecionado e repita o teste.
+7. Confirme que não surgem barras de rolagem.
+8. Acione um poder e confirme o fluxo normal do sistema.

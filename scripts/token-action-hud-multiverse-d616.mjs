@@ -45,6 +45,266 @@ function upFirst(value) {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
 }
 
+function normalizeText(value) {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLocaleLowerCase("pt-BR");
+}
+
+function getDurationValues(duration, depth = 0) {
+  if (duration == null || depth > 2) return [];
+  if (["string", "number", "boolean"].includes(typeof duration)) return [String(duration)];
+  if (Array.isArray(duration)) return duration.flatMap((value) => getDurationValues(value, depth + 1));
+  if (typeof duration !== "object") return [];
+
+  const preferredKeys = ["value", "label", "name", "type", "duration"];
+  const preferredValues = preferredKeys.flatMap((key) => getDurationValues(duration[key], depth + 1));
+  if (preferredValues.length) return preferredValues;
+  return Object.values(duration).flatMap((value) => getDurationValues(value, depth + 1));
+}
+
+function isPermanentPower(item) {
+  const durationValues = getDurationValues(item?.system?.duration).map(normalizeText);
+  return durationValues.some((value) => value === "permanent" || value === "permanente");
+}
+
+function comparePowerNames(a, b) {
+  const locale = game.i18n?.lang ?? "pt-BR";
+  return String(a ?? "").localeCompare(String(b ?? ""), locale, {
+    sensitivity: "base",
+    numeric: true,
+  });
+}
+
+function getPowerActionElement(actionsEl, button) {
+  for (const child of actionsEl.children) {
+    if (child === button || child.contains(button)) return child;
+  }
+  return button.closest?.(".tah-action") ?? button.parentElement;
+}
+
+function clearPowerSizing(element) {
+  if (!element) return;
+  for (const property of [
+    "width",
+    "min-width",
+    "max-width",
+    "flex-basis",
+    "grid-column",
+  ]) {
+    element.style?.removeProperty(property);
+  }
+}
+
+function forceFullPowerNameLayout(button) {
+  if (!button) return;
+
+  // Token Action HUD Core limits action buttons to 200px and hides overflowing
+  // inner text. POWERS uses one intrinsic-width grid column instead, so every
+  // button can show its full name and the widest power defines the common width.
+  button.style.setProperty("box-sizing", "border-box", "important");
+  button.style.setProperty("width", "100%", "important");
+  button.style.setProperty("min-width", "max-content", "important");
+  button.style.setProperty("max-width", "none", "important");
+  button.style.setProperty("white-space", "nowrap", "important");
+  button.style.setProperty("overflow", "visible", "important");
+  button.style.setProperty("text-overflow", "clip", "important");
+
+  const content = button.querySelector?.(".tah-button-content");
+  if (content) {
+    content.style.setProperty("display", "flex", "important");
+    content.style.setProperty("flex", "1 1 auto", "important");
+    content.style.setProperty("width", "auto", "important");
+    content.style.setProperty("min-width", "max-content", "important");
+    content.style.setProperty("max-width", "none", "important");
+    content.style.setProperty("white-space", "nowrap", "important");
+    content.style.setProperty("overflow", "visible", "important");
+    content.style.setProperty("text-overflow", "clip", "important");
+  }
+
+  const text = button.querySelector?.(".tah-button-text");
+  if (text) {
+    text.style.setProperty("display", "flex", "important");
+    text.style.setProperty("flex", "0 0 auto", "important");
+    text.style.setProperty("width", "max-content", "important");
+    text.style.setProperty("min-width", "max-content", "important");
+    text.style.setProperty("max-width", "none", "important");
+    text.style.setProperty("white-space", "nowrap", "important");
+    text.style.setProperty("text-wrap", "nowrap", "important");
+    text.style.setProperty("overflow", "visible", "important");
+    text.style.setProperty("text-overflow", "clip", "important");
+  }
+
+  const image = button.querySelector?.(".tah-button-image-wrapper");
+  if (image) image.style.setProperty("flex", "0 0 auto", "important");
+
+  const info = button.querySelector?.(".tah-info-container");
+  if (info) info.style.setProperty("flex", "0 0 auto", "important");
+}
+
+function configurePowerGrid(actionsEl) {
+  const buttons = Array.from(
+    actionsEl.querySelectorAll('button.tah-action-button[data-action-id^="power-"]')
+  );
+  if (!buttons.length) return;
+
+  actionsEl.classList.add("tah-m616-powers-grid");
+
+  // The Core can place overflow containers around the action list. POWERS must
+  // expand naturally, with no horizontal or vertical scrollbar created by them.
+  let overflowHost = actionsEl.parentElement;
+  while (overflowHost && overflowHost.id !== "token-action-hud-app") {
+    overflowHost.classList.add("tah-m616-powers-overflow-host");
+    overflowHost = overflowHost.parentElement;
+  }
+
+  const entries = buttons
+    .map((button) => ({
+      button,
+      element: getPowerActionElement(actionsEl, button),
+      name: button.querySelector?.(".tah-button-text")?.textContent?.trim()
+        ?? button.textContent?.trim()
+        ?? "",
+    }))
+    .filter((entry) => entry.element);
+
+  entries.sort((a, b) => comparePowerNames(a.name, b.name));
+
+  const desiredElements = entries.map((entry) => entry.element);
+  const desiredSet = new Set(desiredElements);
+  const currentElements = Array.from(actionsEl.children).filter((child) => desiredSet.has(child));
+  const orderChanged =
+    currentElements.length !== desiredElements.length ||
+    desiredElements.some((element, index) => currentElements[index] !== element);
+
+  if (orderChanged) {
+    for (const element of desiredElements) actionsEl.appendChild(element);
+  }
+
+  // One max-content grid track automatically takes the intrinsic width of the
+  // widest complete power button. Grid stretching then gives that same width to
+  // every other cell, without timing-sensitive JavaScript measurements.
+  actionsEl.style.removeProperty("--tah-m616-power-columns");
+  actionsEl.style.removeProperty("--tah-m616-power-width");
+
+  for (const entry of entries) {
+    clearPowerSizing(entry.element);
+    clearPowerSizing(entry.button);
+    entry.element.style.setProperty("box-sizing", "border-box", "important");
+    entry.element.style.setProperty("overflow", "visible", "important");
+    forceFullPowerNameLayout(entry.button);
+  }
+}
+
+const hudPatchStates = new WeakMap();
+
+function scheduleHudPatch(root, app = null, hudManager = null) {
+  if (!root?.isConnected) return;
+
+  const state = hudPatchStates.get(root) ?? {};
+  state.app = app ?? state.app ?? null;
+  state.hudManager = hudManager ?? state.hudManager ?? null;
+
+  if (state.raf1) cancelAnimationFrame(state.raf1);
+  if (state.raf2) cancelAnimationFrame(state.raf2);
+
+  state.raf1 = requestAnimationFrame(() => {
+    state.raf1 = null;
+    state.raf2 = requestAnimationFrame(() => {
+      state.raf2 = null;
+      if (root.isConnected) patchTokenActionHud(root, state.app, state.hudManager);
+    });
+  });
+
+  hudPatchStates.set(root, state);
+}
+
+function ensureHudReflowWatcher(root, app = null, hudManager = null) {
+  if (!root?.querySelectorAll) return;
+
+  const existing = hudPatchStates.get(root);
+  if (existing?.observer) {
+    existing.app = app ?? existing.app ?? null;
+    existing.hudManager = hudManager ?? existing.hudManager ?? null;
+    return;
+  }
+
+  const state = existing ?? {};
+  state.app = app ?? null;
+  state.hudManager = hudManager ?? null;
+
+  state.observer = new MutationObserver((mutations) => {
+    const requiresPatch = mutations.some((mutation) => {
+      if (mutation.type === "childList") {
+        const changedNodes = [...mutation.addedNodes, ...mutation.removedNodes];
+        if (
+          changedNodes.length > 0 &&
+          changedNodes.every(
+            (node) => node.nodeType === Node.ELEMENT_NODE && node.classList?.contains("tah-m616-measure-grid")
+          )
+        ) {
+          return false;
+        }
+        return true;
+      }
+      if (mutation.type !== "attributes") return false;
+
+      // Ignore our own final width writes. Tab/group visibility changes use
+      // class/hidden/ARIA attributes and must trigger a fresh layout pass.
+      return ["class", "hidden", "aria-selected", "aria-expanded"].includes(
+        mutation.attributeName
+      );
+    });
+
+    if (requiresPatch) scheduleHudPatch(root, state.app, state.hudManager);
+  });
+
+  state.observer.observe(root, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["class", "hidden", "aria-selected", "aria-expanded"],
+  });
+
+  state.onClick = () => scheduleHudPatch(root, state.app, state.hudManager);
+  root.addEventListener("click", state.onClick, true);
+
+  hudPatchStates.set(root, state);
+}
+
+let documentHudObserver = null;
+
+function ensureDocumentHudWatcher() {
+  if (documentHudObserver || !document.body) return;
+
+  documentHudObserver = new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      for (const node of mutation.addedNodes) {
+        if (node.nodeType !== Node.ELEMENT_NODE) continue;
+
+        const root = node.id === "token-action-hud-app"
+          ? node
+          : node.querySelector?.("#token-action-hud-app");
+
+        if (!root) continue;
+        ensureHudReflowWatcher(root);
+        scheduleHudPatch(root);
+        return;
+      }
+    }
+  });
+
+  documentHudObserver.observe(document.body, { childList: true, subtree: true });
+
+  const existingRoot = document.getElementById("token-action-hud-app");
+  if (existingRoot) {
+    ensureHudReflowWatcher(existingRoot);
+    scheduleHudPatch(existingRoot);
+  }
+}
+
 /**
  * Patch Token Action HUD DOM after render/update to enable Multiverse-D616 hover
  * tooltips (MMHT) on Power actions, matching the actor sheet behavior.
@@ -59,11 +319,14 @@ function patchTokenActionHud(rootLike, app = null, hudManager = null) {
     const root = asHtmlRoot(rootLike);
     if (!root?.querySelectorAll) return;
 
-    // Tag the ABILITIES actions container so CSS can force a compact layout.
+    ensureHudReflowWatcher(root, app, hudManager);
+
+    // Tag the ABILITIES container and configure the POWERS grid.
     for (const actionsEl of root.querySelectorAll(".tah-actions")) {
       if (actionsEl.querySelector('button.tah-action-button[data-action-id^="ability-"]')) {
         actionsEl.classList.add("tah-m616-abilities-row");
       }
+      configurePowerGrid(actionsEl);
     }
 
     // Only patch Power actions for MMHT tooltips.
@@ -107,8 +370,13 @@ function patchTokenActionHud(rootLike, app = null, hudManager = null) {
   }
 }
 
+Hooks.once("ready", () => ensureDocumentHudWatcher());
+
 // Legacy/Application render hook retained for Core 2.x compatibility.
-Hooks.on("renderTokenActionHud", (app, html) => patchTokenActionHud(html, app));
+Hooks.on("renderTokenActionHud", (app, html) => {
+  ensureDocumentHudWatcher();
+  patchTokenActionHud(html, app);
+});
 
 // Core-level hook retained as a safety net after HUD updates/customization changes.
 Hooks.on("tokenActionHudCoreHudUpdated", (...args) => {
@@ -180,11 +448,12 @@ Hooks.once("tokenActionHudCoreApiReady", (coreModule) => {
         // -------------------------
         if (ids.includes("powers") || ids.includes("powers-list")) {
           const powerItems = getActorItems(actor)
-            .filter((item) => item?.type === "power")
-            .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
+            .filter((item) => item?.type === "power" && !isPermanentPower(item))
+            .sort((a, b) => comparePowerNames(a.name, b.name));
 
           const actions = [];
-          for (const item of powerItems) {
+          for (let index = 0; index < powerItems.length; index++) {
+            const item = powerItems[index];
             const itemId = item.id ?? item._id;
             if (!itemId) continue;
 
@@ -200,6 +469,7 @@ Hooks.once("tokenActionHudCoreApiReady", (coreModule) => {
                 name,
                 listName: name,
                 img,
+                order: index + 1,
                 systemSelected: true,
                 onClick: () => item.roll(),
               })

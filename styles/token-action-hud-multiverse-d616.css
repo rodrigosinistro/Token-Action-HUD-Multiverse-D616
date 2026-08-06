@@ -1,10 +1,7 @@
 /* Token Action HUD Multiverse D616 - system module overrides */
 
 /*
- * ABILITIES: show ALL 6 ability buttons without horizontal scrolling.
- * We keep a fixed left-to-right order via a hidden numeric sort key in the action name.
- *
- * The system module adds the class below to the correct actions container at runtime.
+ * ABILITIES: show all 6 ability buttons without horizontal scrolling.
  */
 #token-action-hud-app .tah-actions.tah-m616-abilities-row {
   display: flex;
@@ -16,7 +13,6 @@
   width: 100%;
 }
 
-/* 2 columns (3 rows) ensures everything is visible even with the docked-left HUD width */
 #token-action-hud-app .tah-actions.tah-m616-abilities-row .tah-action {
   flex: 1 1 calc(50% - 4px) !important;
   min-width: 0;
@@ -28,4 +24,94 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/*
+ * POWERS: a single alphabetical column. The column uses max-content, so its
+ * width is determined by the widest complete power button. Every grid item
+ * stretches to that same track width. No JavaScript text measurement is needed.
+ */
+#token-action-hud-app .tah-m616-powers-overflow-host {
+  overflow: visible !important;
+  scrollbar-width: none !important;
+}
+
+#token-action-hud-app .tah-m616-powers-overflow-host::-webkit-scrollbar,
+#token-action-hud-app .tah-actions.tah-m616-powers-grid::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+#token-action-hud-app .tah-actions.tah-m616-powers-grid {
+  display: grid !important;
+  grid-template-columns: max-content !important;
+  grid-auto-flow: row !important;
+  grid-auto-columns: max-content !important;
+  align-items: stretch !important;
+  justify-items: stretch !important;
+  gap: 4px;
+  width: max-content !important;
+  min-width: max-content !important;
+  max-width: none !important;
+  overflow: visible !important;
+  scrollbar-width: none !important;
+}
+
+/* Core can render an action either directly or inside a wrapper. */
+#token-action-hud-app .tah-actions.tah-m616-powers-grid > * {
+  box-sizing: border-box !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  justify-self: stretch !important;
+  overflow: visible !important;
+}
+
+#token-action-hud-app
+  .tah-actions.tah-m616-powers-grid
+  button.tah-action-button {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: max-content !important;
+  max-width: none !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+
+#token-action-hud-app
+  .tah-actions.tah-m616-powers-grid
+  .tah-action-button
+  .tah-button-content {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: max-content !important;
+  max-width: none !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+
+#token-action-hud-app
+  .tah-actions.tah-m616-powers-grid
+  .tah-action-button
+  .tah-button-text {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  width: max-content !important;
+  min-width: max-content !important;
+  max-width: none !important;
+  white-space: nowrap !important;
+  text-wrap: nowrap !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+
+#token-action-hud-app
+  .tah-actions.tah-m616-powers-grid
+  .tah-action-button
+  :is(.tah-button-image-wrapper, .tah-info-container) {
+  flex: 0 0 auto !important;
 }

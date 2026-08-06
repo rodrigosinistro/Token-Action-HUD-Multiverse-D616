@@ -5,14 +5,14 @@ Integração do **[Token Action HUD Core](https://foundryvtt.com/packages/token-
 Este módulo adiciona ações rápidas no HUD para:
 
 - **ABILITIES**: Melee, Agility, Resilience, Vigilance, Ego e Logic em ordem fixa.
-- **POWERS**: lista todos os poderes do personagem, com rolagem direta e tooltip ao passar o mouse, seguindo o mesmo fluxo usado pela ficha do sistema.
+- **POWERS**: lista os poderes acionáveis do personagem em ordem alfabética, ocultando poderes de duração **Permanent**, em 1 coluna, com todas as células padronizadas pela largura completa do maior nome, sem abreviações ou reticências, e tooltip ao passar o mouse.
 
 ---
 
 ## Requisitos
 
 - **Foundry VTT**: v14
-- **Sistema**: Multiverse-D616 v0.1.57 ou superior
+- **Sistema**: Multiverse-D616 v0.1.58 ou superior
 - **Módulo obrigatório**: Token Action HUD Core v2.1.x
 - **Dependência indireta**: socketlib, exigido pelo Token Action HUD Core
 
@@ -43,7 +43,7 @@ Depois ative no mundo:
 2. Abra/use o Token Action HUD.
 3. Use as abas:
    - **ABILITIES**: rola a habilidade com a mesma fórmula da ficha.
-   - **POWERS**: usa/rola o poder com o mesmo comportamento da ficha.
+   - **POWERS**: mostra somente poderes não permanentes, em ordem alfabética, distribuídos de cima para baixo em 1 coluna, com todos os nomes exibidos por completo e células do mesmo tamanho; usa/rola o poder com o mesmo comportamento da ficha.
 4. Passe o mouse sobre os poderes para ver os detalhes do tooltip do sistema.
 
 ---
@@ -55,6 +55,7 @@ Depois ative no mundo:
 - As mensagens de chat criadas pelo módulo usam `author` para compatibilidade com o modelo de dados atual do Foundry.
 - O módulo mantém proteções para variações de renderização do HUD entre Foundry v13/v14 e Token Action HUD Core 2.x.
 - Powers passam pelo `item.roll()` do sistema, preservando Focus, Concentração, alvos, dano e Controle de Turno.
+- A aba **POWERS** ignora poderes com duração `Permanent`, usa 1 coluna sem barras de rolagem e padroniza todas as células pela largura natural completa do maior nome. A largura é definida diretamente pelo layout CSS `max-content`, sem depender de medições JavaScript durante a renderização.
 
 ---
 
